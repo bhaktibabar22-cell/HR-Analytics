@@ -1,0 +1,176 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HR Employee Attrition Prediction</title>
+</head>
+
+<body>
+
+<h1>HR Employee Attrition Prediction</h1>
+
+<form id="predict">
+
+  <label>Age
+    <input name="Age" type="number" min="18" value="30" required>
+  </label>
+  <br><br>
+
+  <label>Business Travel
+    <select name="BusinessTravel">
+      <option>Travel_Rarely</option>
+      <option>Travel_Frequently</option>
+      <option>Non-Travel</option>
+    </select>
+  </label>
+  <br><br>
+
+  <label>Department
+    <select name="Department">
+      <option>Sales</option>
+      <option>Research & Development</option>
+      <option>Human Resources</option>
+    </select>
+  </label>
+  <br><br>
+
+  <label>Distance From Home
+    <input name="DistanceFromHome" type="number" min="1" value="5" required>
+  </label>
+  <br><br>
+
+  <label>Job Role
+    <select name="JobRole">
+      <option>Sales Executive</option>
+      <option>Research Scientist</option>
+      <option>Laboratory Technician</option>
+      <option>Manufacturing Director</option>
+      <option>Healthcare Representative</option>
+      <option>Manager</option>
+      <option>Sales Representative</option>
+      <option>Research Director</option>
+      <option>Human Resources</option>
+    </select>
+  </label>
+  <br><br>
+
+  <label>Job Satisfaction
+    <select name="JobSatisfaction">
+      <option value="1">1 - Low</option>
+      <option value="2">2 - Medium</option>
+      <option value="3">3 - High</option>
+      <option value="4">4 - Very High</option>
+    </select>
+  </label>
+  <br><br>
+
+  <label>Monthly Income
+    <input name="MonthlyIncome" type="number" min="0" value="5000" required>
+  </label>
+  <br><br>
+
+  <label>OverTime
+    <select name="OverTime">
+      <option>No</option>
+      <option>Yes</option>
+    </select>
+  </label>
+  <br><br>
+
+  <label>Years At Company
+    <input name="YearsAtCompany" type="number" min="0" value="3" required>
+  </label>
+  <br><br>
+
+  <label>Years In Current Role
+    <input name="YearsInCurrentRole" type="number" min="0" value="2" required>
+  </label>
+  <br><br>
+
+  <label>Years With Current Manager
+    <input name="YearsWithCurrManager" type="number" min="0" value="2" required>
+  </label>
+  <br><br>
+
+  <button type="submit">Predict</button>
+
+</form>
+
+<p id="result" role="status"></p>
+
+<script>
+
+document.querySelector('#predict').addEventListener('submit', async event => {
+
+  event.preventDefault();
+
+  const fields = new FormData(event.currentTarget);
+  const result = document.querySelector('#result');
+
+  result.textContent = 'Loading...';
+
+  try {
+
+    const response = await fetch('http://127.0.0.1:8000/predict', {
+
+      method: 'POST',
+
+      headers: {
+        'Content-Type': 'application/json'
+      },
+
+      body: JSON.stringify({
+
+        Age: Number(fields.get('Age')),
+
+        BusinessTravel: fields.get('BusinessTravel'),
+
+        Department: fields.get('Department'),
+
+        DistanceFromHome: Number(fields.get('DistanceFromHome')),
+
+        JobRole: fields.get('JobRole'),
+
+        JobSatisfaction: Number(fields.get('JobSatisfaction')),
+
+        MonthlyIncome: Number(fields.get('MonthlyIncome')),
+
+        OverTime: fields.get('OverTime'),
+
+        YearsAtCompany: Number(fields.get('YearsAtCompany')),
+
+        YearsInCurrentRole: Number(fields.get('YearsInCurrentRole')),
+
+        YearsWithCurrManager: Number(fields.get('YearsWithCurrManager'))
+
+      })
+
+    });
+
+    if (!response.ok) {
+      throw new Error('HTTP ' + response.status);
+    }
+
+    const data = await response.json();
+
+    result.textContent =
+      'Attrition: ' + data.prediction +
+      ' (' + (data.churn_probability * 100).toFixed(1) + '%)';
+
+  }
+
+  catch (error) {
+
+    result.textContent =
+      'Prediction unavailable. ' + error.message;
+
+  }
+
+});
+
+</script>
+
+</body>
+</html>
