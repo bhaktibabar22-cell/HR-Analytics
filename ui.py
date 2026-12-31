@@ -1,9 +1,21 @@
+from pathlib import Path
 
-import os
-import requests
+import joblib
+import pandas as pd
 import streamlit as st
 
-API = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
+MODEL_PATH = Path(__file__).with_name("hr-attrition.joblib")
+
+
+@st.cache_resource
+def load_model():
+    if not MODEL_PATH.is_file():
+        raise FileNotFoundError(
+            f"Trained model not found at {MODEL_PATH}. Run train.py first."
+        )
+
+    return joblib.load(MODEL_PATH)
+
 
 st.set_page_config(
     page_title="HR Employee Attrition",
@@ -91,44 +103,26 @@ if submitted:
         )
 
     else:
-        try:
-            with st.spinner("Predicting employee attrition..."):
+        with st.spinner("Predicting employee attrition..."):
+            model = load_model()
+            employee = pd.DataFrame([{
+                "Age": age,
+                "MonthlyIncome": income,
+                "YearsAtCompany": company_years,
+                "TotalWorkingYears": total_years,
+                "Department": department,
+                "JobRole": job_role,
+                "MaritalStatus": marital_status,
+                "OverTime": overtime
+            }])
+            classes = list(model.classes_)
+            probability = model.predict_proba(employee)[0, classes.index(1)]
+            prediction = model.predict(employee)[0]
 
-                response = requests.post(
-                    API + "/predict",
-                    json={
-                        "Age": age,
-                        "MonthlyIncome": income,
-                        "YearsAtCompany": company_years,
-                        "TotalWorkingYears": total_years,
-                        "Department": department,
-                        "JobRole": job_role,
-                        "MaritalStatus": marital_status,
-                        "OverTime": overtime
-                    },
-                    timeout=15
-                )
-
-                response.raise_for_status()
-
-                st.session_state["prediction"] = response.json()
-
-        except requests.HTTPError as e:
-            if e.response is not None and e.response.status_code == 405:
-                st.error(
-                    "The configured API_URL does not serve the prediction "
-                    "API. Set it to the FastAPI backend URL, not the "
-                    "Streamlit frontend URL."
-                )
-            else:
-                st.error(
-                    f"Prediction unavailable. Check API connection. {e}"
-                )
-
-        except requests.RequestException as e:
-            st.error(
-                f"Prediction unavailable. Check API connection. {e}"
-            )
+            st.session_state["prediction"] = {
+                "prediction": "Yes" if prediction == 1 else "No",
+                "attrition_probability": float(probability)
+            }
 
 if "prediction" in st.session_state:
 
