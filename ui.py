@@ -3,7 +3,7 @@ import os
 import requests
 import streamlit as st
 
-API = os.getenv("API_URL", "http://127.0.0.1:8000")
+API = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
 
 st.set_page_config(
     page_title="HR Employee Attrition",
@@ -112,6 +112,18 @@ if submitted:
                 response.raise_for_status()
 
                 st.session_state["prediction"] = response.json()
+
+        except requests.HTTPError as e:
+            if e.response is not None and e.response.status_code == 405:
+                st.error(
+                    "The configured API_URL does not serve the prediction "
+                    "API. Set it to the FastAPI backend URL, not the "
+                    "Streamlit frontend URL."
+                )
+            else:
+                st.error(
+                    f"Prediction unavailable. Check API connection. {e}"
+                )
 
         except requests.RequestException as e:
             st.error(
